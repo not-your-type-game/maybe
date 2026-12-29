@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maybe</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 11L6 2l7 5zM25 11l1-9-7 5z' fill='%23f7bd3e' stroke='%2340304f' stroke-width='1.500'/%3E%3Cpath d='M4 30C3 14 8 6 16 6s13 8 12 24z' fill='%23a98be0' stroke='%2340304f' stroke-width='2'/%3E%3Ccircle cx='12' cy='15' r='4' fill='%23fff' stroke='%2340304f' stroke-width='1.500'/%3E%3Ccircle cx='21' cy='15' r='4' fill='%23fff' stroke='%2340304f' stroke-width='1.500'/%3E%3Ccircle cx='12.500' cy='16' r='1.800' fill='%2340304f'/%3E%3Ccircle cx='21.500' cy='16' r='1.800' fill='%2340304f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap" rel="stylesheet">
+<style>:root { --ink: #40304f; --paper: #fdfdff; --gold: #f7bd3e; --left: #ea5f4b; --right: #5b9bd5; --wobble: url(#wobble0); }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: #d5ecd9; color: var(--ink); font: 500 20px/1.45 Mali, "Comic Sans MS", "Chalkboard SE", sans-serif; }
+main { min-height: 100vh; min-height: 100dvh; max-width: 700px; margin: 0 auto; padding: 14px 20px 20px; display: flex; flex-direction: column; justify-content: center; }
+.art { display: block; width: 100%; height: auto; max-height: 46vh; overflow: visible; filter: var(--wobble); }
+.strip { display: block; width: 100%; max-width: 560px; height: auto; margin: 14px auto 0; overflow: visible; filter: var(--wobble); }
+.cardText { font: 700 44px Mali, "Comic Sans MS", sans-serif; fill: var(--ink); }
+.cardText.small { font-size: 25px; }
+
+#pads { display: flex; gap: 16px; margin-top: 14px; }
+#pads[hidden] { display: none; }
+.pad {
+  position: relative; flex: 1; font: inherit; font-weight: 700; font-size: 26px; color: var(--ink); cursor: pointer; padding: 20px 10px 22px; touch-action: manipulation;
+  border: 3.5px solid var(--ink); border-radius: 30px 22px 34px 20px / 22px 34px 20px 30px; box-shadow: 4px 6px 0 var(--ink); -webkit-tap-highlight-color: transparent;
+}
+.pad.left { background: #f58d7c; }
+.pad.right { background: #8dbce8; border-radius: 22px 30px 20px 34px / 34px 22px 30px 20px; }
+.pad:active { transform: translate(4px, 6px); box-shadow: none; }
+
+#say { min-height: 4.6em; margin-top: 14px; }
+#say p { margin: 0 0 4px; }
+#choices { display: flex; flex-wrap: wrap; gap: 12px; }
+#choices:empty { display: none; }
+.choice {
+  font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; background: var(--gold); padding: 11px 20px 12px; border: 3px solid var(--ink);
+  border-radius: 22px 16px 24px 14px / 16px 24px 14px 22px; box-shadow: 3px 4px 0 var(--ink);
+}
+.choice.quiet, .choice + .choice { background: var(--paper); }
+.choice:active { transform: translate(3px, 4px); box-shadow: none; }
+:focus-visible { outline: 3px dashed var(--ink); outline-offset: 5px; }
+
+/* A soft twinkle that's there before you guess. */
+.pad.glow::before, .pad.glow::after { content: ""; position: absolute; width: 20px; height: 20px; background: var(--gold); border: 2.5px solid var(--ink); border-radius: 50% 0 50% 0; }
+.pad.glow::before { left: 14%; top: 18%; } .pad.glow::after { right: 14%; bottom: 20%; transform: rotate(45deg); }
+
+.lineup { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.lineup button { display: flex; flex-direction: column; align-items: center; font: inherit; font-size: 17px; line-height: 1.3; color: var(--ink); cursor: pointer; background: var(--paper); padding: 12px 8px 12px; border: 3px solid var(--ink); border-radius: 22px 16px 24px 14px / 16px 24px 14px 22px; box-shadow: 3px 4px 0 var(--ink); }
+.lineup button:active { transform: translate(3px, 4px); box-shadow: none; }
+.lineup b { font-size: 21px; }
+.lineup small { font-size: 15px; margin-top: auto; padding-top: 6px; }
+.portrait { width: 100%; max-height: 24vh; overflow: visible; filter: var(--wobble); }
+
+.bars { max-width: 520px; margin: 12px auto 0; font-size: 18px; }
+.bars p { margin: 0 0 6px; font-weight: 700; }
+.row { display: grid; grid-template-columns: 64px 1fr 76px; gap: 12px; align-items: center; margin-bottom: 6px; }
+.track { height: 24px; background: var(--paper); border: 3px solid var(--ink); border-radius: 9px 12px 8px 13px; overflow: hidden; }
+.track i { display: block; height: 100%; }
+
+.burst { position: absolute; left: 50%; top: 50%; pointer-events: none; transform: scaleY(.5); }
+.burst b { position: absolute; width: 14px; height: 14px; margin: -7px; background: var(--c); border: 2px solid var(--ink); border-radius: 50% 0 50% 0; transform: rotate(var(--a)) translateX(74px); }
+.about { background: var(--paper); border: 3px solid var(--ink); border-radius: 18px 26px 16px 28px / 26px 16px 28px 18px; padding: 16px 22px; }
+.about h2 { font-size: 20px; margin: 0 0 2px; }
+.about p, .notes.about p { font-size: 17px; font-weight: 500; line-height: 1.4; margin: 0 0 12px; }
+.about p:last-child { margin-bottom: 0; }
+#say:empty { min-height: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .burst b { animation: burst .65s ease-out forwards; }
+  .card.flipped { animation: flip .16s ease-out; }
+}
+@keyframes burst { from { transform: rotate(var(--a)) translateX(20px) scale(.4); } 70% { opacity: 1; } to { transform: rotate(var(--a)) translateX(118px) scale(1.1); opacity: 0; } }
+@keyframes flip { from { transform: scaleX(.05); } to { transform: none; } }
+
+@media (max-width: 600px) {
+  body { font-size: 18px; }
+  main { padding: 10px 14px 16px; }
+  .lineup { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lineup button { font-size: 16px; padding: 8px 6px; }
+  .portrait { max-height: 15vh; }
+  .choice { flex: 1 1 100%; padding: 10px 14px 11px; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="crayon" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)">
+      <path d="M0 2.500H9M0 7H9" stroke="#fff" stroke-width="1.500" opacity=".28"/>
+    </pattern>
+    <filter id="wobble0" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="wobble1" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="1" seed="11"/><feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="wobble2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="1" seed="27"/><feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+</svg>
+<main>
+<div id="picture"></div>
+<div id="pads">
+  <button class="pad left" id="padL"><span>Left</span></button>
+  <button class="pad right" id="padR"><span>Right</span></button>
+</div>
+<div id="say" aria-live="polite"></div>
+<div id="choices"></div>
+</main>
+<script>"use strict";
+// The guesser. It only ever sees presses that have already happened.
+const FIRST_ROUNDS = 20;
+const SECOND_ROUNDS = 40;
+const MEMORY = 0.95; // older presses count for less
+const FORM_STEP = 0.25; // how fast a good way of guessing gets listened to
+const HABIT_BAR = 2.2; // how lopsided a pattern must be before it's worth mentioning
+function other(s) { return s === 'L' ? 'R' : 'L'; }
+function caught(r) { return r.press === r.guess; }
+function sideName(s) { return s === 'L' ? 'left' : 'right'; }
+// What just happened, described as switching or staying, so left and right teach each other.
+function step(h, back) {
+    const i = h.length - back;
+    return i < 1 ? '-' : h[i].press === h[i - 1].press ? 'stay' : 'switch';
+}
+function was(h, back) {
+    const r = h[h.length - back];
+    return r === undefined ? '-' : caught(r) ? 'caught' : 'fooled';
+}
+const VIEWS = [
+    () => 'any',
+    (h) => step(h, 1),
+    (h) => step(h, 1) + step(h, 2),
+    (h) => step(h, 1) + step(h, 2) + step(h, 3),
+    (h) => was(h, 1),
+    (h) => was(h, 1) + step(h, 1),
+    (h) => was(h, 1) + was(h, 2) + step(h, 1),
+];
+class Guesser {
+    constructor(random = Math.random) {
+        this.random = random;
+        this.experts = VIEWS.map(() => ({ seen: new Map(), form: 0 }));
+        this.sides = { L: 0, R: 0 };
+        this.sideForm = 0;
+        // People trying to look random switch too often, so start with a small hunch.
+        this.experts[0].seen.set('any', { switch: 1.5, stay: 1 });
+    }
+    // Above zero means left.
+    lean(i, h) {
+        const c = this.experts[i].seen.get(VIEWS[i](h));
+        const last = h[h.length - 1];
+        if (c === undefined || last === undefined)
+            return 0;
+        const towardsSwitch = (c.switch - c.stay) / (c.switch + c.stay + 1);
+        return last.press === 'L' ? -towardsSwitch : towardsSwitch;
+    }
+    sideLean() {
+        return (this.sides.L - this.sides.R) / (this.sides.L + this.sides.R + 2);
+    }
+    guess(h) {
+        const vote = this.sideLean() * Math.exp(this.sideForm) +
+            VIEWS.reduce((sum, _, i) => sum + this.lean(i, h) * Math.exp(this.experts[i].form), 0);
+        if (Math.abs(vote) < 0.01)
+            return this.random() < 0.5 ? 'L' : 'R';
+        return vote > 0 ? 'L' : 'R';
+    }
+    learn(before, press) {
+        const score = (lean) => (lean === 0 ? 0 : (lean > 0) === (press === 'L') ? FORM_STEP : -FORM_STEP);
+        this.sideForm = this.sideForm * MEMORY + score(this.sideLean());
+        this.sides[press] += 1;
+        const last = before[before.length - 1];
+        if (last === undefined)
+            return;
+        const did = last.press === press ? 'stay' : 'switch';
+        VIEWS.forEach((view, i) => {
+            const e = this.experts[i];
+            e.form = e.form * MEMORY + score(this.lean(i, before));
+            const c = e.seen.get(view(before)) || { switch: 0, stay: 0 };
+            c.switch *= MEMORY;
+            c.stay *= MEMORY;
+            c[did] += 1;
+            e.seen.set(view(before), c);
+        });
+    }
+}
+// How far a count is from what a coin would do, in standard deviations.
+function lopsided(hits, n) {
+    return n < 5 ? 0 : Math.abs(hits - n / 2) / (Math.sqrt(n) / 2);
+}
+// Always the most lopsided thing you did, and whether it's lopsided enough to mean much.
+function findHabit(h) {
+    const pairs = h.slice(1).map((r, i) => ({ switched: r.press !== h[i].press, wasCaught: caught(h[i]) }));
+    const describe = (list, when) => {
+        const n = list.length;
+        const switched = list.filter((p) => p.switched).length;
+        const most = Math.max(switched, n - switched);
+        const verb = switched * 2 >= n ? 'switched sides' : 'stayed on the same side';
+        return { text: `${when} you ${verb} ${most} times out of ${n}.`, strength: lopsided(switched, n) };
+    };
+    const lefts = h.filter((r) => r.press === 'L').length;
+    const fav = lefts * 2 >= h.length ? 'L' : 'R';
+    const all = [
+        describe(pairs.filter((p) => p.wasCaught), 'After Maybe caught you,'),
+        describe(pairs.filter((p) => !p.wasCaught), 'After you fooled Maybe,'),
+        describe(pairs, 'From one press to the next,'),
+        { text: `You pressed ${sideName(fav)} ${Math.max(lefts, h.length - lefts)} times out of ${h.length}.`, strength: lopsided(lefts, h.length) },
+    ].sort((a, b) => b.strength - a.strength);
+    return all[0];
+}
+function guessVerdict(caughtCount) {
+    if (caughtCount >= 26)
+        return 'That’s hard to do by luck.';
+    if (caughtCount >= 23)
+        return 'That’s a little better than a coin. It could be luck.';
+    if (caughtCount >= 15)
+        return 'That’s no better than a coin. You got away.';
+    return 'That’s worse than a coin. You were reading Maybe.';
+}
+function drift(first, second, side) {
+    const count = (h) => h.filter((r) => r.press === side).length;
+    const before = count(first);
+    const after = count(second);
+    const moved = after / second.length - before / first.length;
+    const text = moved >= 0.2 ? 'You moved towards the sparkle. That might be Maybe’s doing. It might be you, or luck.'
+        : moved <= -0.2 ? 'You moved away from the sparkle. You might have been onto it.'
+            : 'That’s no more than luck would do. The sparkle didn’t get you this time.';
+    return { before, after, text };
+}
+
+"use strict";
+// Pencil and crayon. Every shape is a crayon fill that misses the pencil line a little.
+const INK = '#40304f';
+const GOLD = '#f7bd3e';
+const LEFT_COLOR = '#ea5f4b';
+const RIGHT_COLOR = '#5b9bd5';
+function shape(d, fill, w = 3) {
+    return `<path d="${d}" fill="#fff"/><path d="${d}" fill="${fill}" transform="translate(2.4 2)"/>` +
+        `<path d="${d}" fill="url(#crayon)" transform="translate(2.4 2)"/>` +
+        `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function line(d, w = 3, color = INK) {
+    return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function oval(cx, cy, rx, ry) {
+    return `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
+}
+function put(x, y, art, scale = 1) {
+    return `<g transform="translate(${x} ${y}) scale(${scale})">${art}</g>`;
+}
+
+"use strict";
+// Maybe, its card, and the coins.
+const FUR = '#a78bd6';
+const COINS_PER_PILE = 10;
+function eyes(mood, fur) {
+    const one = (x) => {
+        const white = `<circle cx="${x}" cy="112" r="21" fill="#fff" stroke="${INK}" stroke-width="3.400"/>`;
+        const pupil = (dx, dy, r) => `<circle cx="${x + dx}" cy="${112 + dy}" r="${r}" fill="${INK}"/><circle cx="${x + dx + r * 0.35}" cy="${112 + dy - r * 0.4}" r="${r * 0.32}" fill="#fff"/>`;
+        if (mood === 'thinking')
+            return white + pupil(0, 7, 8.5);
+        if (mood === 'fooled')
+            return white + pupil(0, 0, 4.5);
+        if (mood === 'fond')
+            return white + pupil(0, 0, 11);
+        return white + pupil(0, 3, 8.5) + `<path d="M${x - 21} 110A21 21 0 0 1 ${x + 21} 110Z" fill="${fur}" stroke="${INK}" stroke-width="3.400" stroke-linejoin="round"/>`;
+    };
+    return one(252) + one(308);
+}
+function mouth(mood) {
+    if (mood === 'smug')
+        return line('M262 146q22 14 38 -4', 3.4);
+    if (mood === 'fooled')
+        return shape(oval(280, 150, 8, 10), '#6b3b5e', 3);
+    if (mood === 'fond')
+        return line('M264 144q16 14 32 0', 3.4);
+    return line('M270 148q10 -5 20 0', 3.4);
+}
+function body() {
+    // A shaggy lump, with two small horns.
+    return shape('M236 86C226 60 226 46 232 36C246 46 256 60 260 78Z', GOLD) + shape('M324 86C334 60 334 46 328 36C314 46 304 60 300 78Z', GOLD) +
+        shape('M176 262C170 236 178 226 172 210C182 206 176 188 180 172C190 170 184 150 192 136C202 134 198 116 210 104C220 104 220 86 236 76C246 80 252 62 268 62C276 68 284 68 292 62C308 62 314 80 324 76C340 86 340 104 350 104C362 116 358 134 368 136C376 150 370 170 380 172C384 188 378 206 388 210C382 226 390 236 384 262Z', FUR) +
+        line('M206 200l8 10M222 222l8 10M346 200l-8 10M334 224l-8 9M214 160l7 8M344 158l-7 8', 3, '#8467b8') +
+        '<ellipse cx="226" cy="138" rx="10" ry="6.500" fill="#f58a9b" opacity=".8"/><ellipse cx="334" cy="138" rx="10" ry="6.500" fill="#f58a9b" opacity=".8"/>';
+}
+function hand(x, fur) {
+    return shape(`M${x - 15} 246C${x - 18} 228 ${x + 18} 228 ${x + 15} 246C${x + 12} 256 ${x - 12} 256 ${x - 15} 246Z`, fur) + line(`M${x - 5} 236l0 8M${x + 5} 236l0 8`, 2.4);
+}
+function arrow(side) {
+    const s = side === 'L' ? -1 : 1;
+    return shape(`M${s * 27} 0L${s * 3} -22L${s * 3} -9L${s * -25} -9L${s * -25} 9L${s * 3} 9L${s * 3} 22Z`, side === 'L' ? LEFT_COLOR : RIGHT_COLOR, 2.8);
+}
+function cardBack() {
+    return shape('M-40 -44L40 -45L41 44L-41 45Z', '#fff7e4') + shape('M-30 -34L30 -35L31 34L-31 35Z', '#f2d9f0', 2.2) + '<text x="0" y="15" text-anchor="middle" class="cardText">?</text>';
+}
+function cardFace(content) {
+    return shape('M-40 -44L40 -45L41 44L-41 45Z', '#fff7e4') + content;
+}
+function pile(count, x, dir) {
+    return Array.from({ length: count }, (_, i) => shape(oval(x + dir * 36 * Math.floor(i / COINS_PER_PILE), 252 - 9 * (i % COINS_PER_PILE), 16, 6), GOLD, 2)).join('');
+}
+// card is null while it's still face down.
+function scene(p) {
+    const { look, mood, card, yours, theirs } = p;
+    const table = shape('M10 256C190 250 370 260 550 254L552 296C370 302 190 294 9 300Z', '#e0a875') + line('M60 280q60 -5 130 0M330 282q70 4 150 -2', 2.4, '#c08a58');
+    const label = `${p.name} sits at a table ${card === null ? 'holding a card face down' : 'showing its card'}`;
+    return `<svg class="art" viewBox="0 0 560 304" role="img" aria-label="${label}. You have ${yours} coins, ${p.name} has ${theirs}.">` +
+        look.body + eyes(mood, look.fur) + (p.noMouth ? '' : mouth(mood)) + (look.extra || '') + table + (!p.noCoins ? pile(yours, 28, 1) + pile(theirs, 532, -1) : '') +
+        `<g transform="translate(280 212) rotate(-2)"><g class="${card === null ? 'card' : 'card flipped'}">${card === null ? cardBack() : cardFace(card)}</g></g>` + hand(236, look.fur) + hand(324, look.fur) + '</svg>';
+}
+// Every press in a row. A tick mark sits under the ones Maybe caught.
+function strip(h) {
+    const perRow = 20;
+    const rows = Math.ceil(h.length / perRow);
+    const dots = h.map((r, i) => {
+        const x = 18 + (i % perRow) * 27.5;
+        const y = 18 + Math.floor(i / perRow) * 52;
+        return shape(oval(x, y, 10, 10), r.press === 'L' ? LEFT_COLOR : RIGHT_COLOR, 2.2) + (caught(r) ? line(`M${x - 5} ${y + 21}l4 5l8 -10`, 2.8) : '');
+    }).join('');
+    return `<svg class="strip" viewBox="0 0 560 ${rows * 52}" role="img" aria-label="Your ${h.length} presses. Maybe caught ${h.filter(caught).length}.">${dots}</svg>`;
+}
+
+"use strict";
+// Second half: you guess, they choose. Each one picks its side before you guess.
+function coin(random) { return random() < 0.5 ? 'L' : 'R'; }
+function lastTurn(past) { return past[past.length - 1]; }
+const SITTERS = [
+    {
+        id: 'ping', name: 'Ping', rounds: 8,
+        intro: 'This is Ping. It has already picked a side. Guess which.',
+        habit: 'always switches',
+        choose: (past, _shine, random) => { const t = lastTurn(past); return t ? other(t.chose) : coin(random); },
+    },
+    {
+        id: 'glim', name: 'Glim', rounds: 8,
+        intro: 'This is Glim. Same again.',
+        habit: 'goes where it’s shiny',
+        choose: (_past, shine) => shine,
+    },
+    {
+        id: 'sulk', name: 'Sulk', rounds: 12,
+        intro: 'This is Sulk. Sulk doesn’t like being caught.',
+        habit: 'switches when it’s caught, stays when it isn’t',
+        choose: (past, _shine, random) => {
+            const t = lastTurn(past);
+            if (t === undefined)
+                return coin(random);
+            return t.chose === t.guess ? other(t.chose) : t.chose;
+        },
+    },
+    {
+        id: 'flip', name: 'Flip', rounds: 12,
+        intro: 'This is Flip. Good luck.',
+        habit: 'no idea',
+        choose: (_past, _shine, random) => coin(random),
+    },
+];
+
+"use strict";
+// What the four look like. Eyes and hands are shared with Maybe, so the faces line up.
+function blush() {
+    return '<ellipse cx="226" cy="138" rx="10" ry="6.500" fill="#f58a9b" opacity=".75"/><ellipse cx="334" cy="138" rx="10" ry="6.500" fill="#f58a9b" opacity=".75"/>';
+}
+const PING = '#f29a55';
+const GLIM = '#f3a6c4';
+const SULK = '#7fa3d9';
+const COAT = '#8a7a6a';
+const LOOKS = {
+    ping: {
+        fur: PING,
+        body: line('M280 60C270 44 292 36 280 20', 4) + shape(oval(280, 16, 9, 9), LEFT_COLOR, 2.8) +
+            shape('M206 262C196 200 190 120 214 86C236 54 324 54 346 86C370 120 364 200 354 262Z', PING) + blush() + line('M214 196q66 18 132 0M212 222q68 18 136 0', 4, '#c8713a'),
+    },
+    glim: {
+        fur: GLIM,
+        body: shape('M222 92C196 84 186 54 200 38C222 42 238 60 244 78Z', GLIM) + shape('M338 92C364 84 374 54 360 38C338 42 322 60 316 78Z', GLIM) +
+            shape('M184 262C176 204 194 156 208 138C196 96 234 64 280 64C326 64 364 96 352 138C366 156 384 204 376 262Z', GLIM) + blush() +
+            shape('M280 66L287 80L302 82L291 92L294 107L280 99L266 107L269 92L258 82L273 80Z', GOLD, 2.2),
+    },
+    sulk: {
+        fur: SULK,
+        body: shape('M168 262C160 226 186 206 196 176C200 120 230 74 268 66C262 52 276 40 290 48C286 56 292 62 298 68C334 78 360 122 364 176C374 206 400 226 392 262Z', SULK) + blush(),
+        extra: line('M232 84l26 10M328 84l-26 10', 5),
+    },
+    flip: {
+        fur: GOLD,
+        body: shape(oval(280, 122, 66, 66), GOLD) + shape('M178 262C176 214 210 184 236 178L280 200L324 178C350 184 384 214 382 262Z', COAT) + line('M236 178L262 226M324 178L298 226', 3.4),
+        extra: shape('M206 76C230 66 330 66 354 76C350 86 210 86 206 76Z', '#5b4d86') + shape('M232 72C230 40 236 26 250 26C268 32 292 32 310 26C324 26 330 40 328 72Z', '#5b4d86') + line('M233 62q48 8 95 0', 5, LEFT_COLOR) +
+            shape('M280 136C270 130 254 134 246 144C258 150 272 148 280 142C288 148 302 150 314 144C306 134 290 130 280 136Z', INK, 2),
+    },
+};
+// Flip without the coat.
+function bareCoin() {
+    return shape(oval(280, 150, 104, 104), GOLD) + `<circle cx="280" cy="150" r="86" fill="none" stroke="#c98f1c" stroke-width="4"/>` +
+        shape('M280 74L290 96L314 98L296 114L302 138L280 125L258 138L264 114L246 98L270 96Z', '#ffe08a', 2.8) +
+        '<text x="280" y="206" text-anchor="middle" class="cardText">1</text>';
+}
+function portrait(id, mood) {
+    const look = LOOKS[id];
+    return `<svg class="portrait" viewBox="150 0 260 266" aria-hidden="true">${look.body}${eyes(mood, look.fur)}${id === 'flip' ? '' : mouth(mood)}${look.extra || ''}</svg>`;
+}
+
+"use strict";
+// Plays the second half: four sitters, one question, one coat.
+let seat = 0;
+let turns = [];
+let chosen = 'L'; // decided before you guess, never after
+let shine = 'L';
+let waiting = false;
+const caughtBy = { ping: 0, glim: 0, sulk: 0, flip: 0 };
+function sitter() { return SITTERS[seat]; }
+function drawSitter(mood, card) {
+    const right = turns.filter((t) => t.chose === t.guess).length;
+    picture.innerHTML = scene({ look: LOOKS[sitter().id], mood, card, yours: right, theirs: turns.length - right, name: sitter().name, noMouth: sitter().id === 'flip' });
+}
+function swapSeats() {
+    seat = 0;
+    onPress = guessFor;
+    sitDown();
+}
+function sitDown() {
+    turns = [];
+    playing(true);
+    offer();
+    tell(sitter().intro, 'Get it right and you take the coin.');
+    nextTurn();
+}
+function nextTurn() {
+    shine = coin(Math.random);
+    chosen = sitter().choose(turns, shine, Math.random);
+    glow(sitter().id === 'glim' ? shine : null);
+    drawSitter('thinking', null);
+    waiting = true;
+}
+function glow(side) {
+    ['L', 'R'].forEach((s) => pads[s].classList.toggle('glow', s === side));
+}
+function guessFor(side) {
+    if (!waiting)
+        return;
+    waiting = false;
+    turns.push({ chose: chosen, guess: side, shine });
+    const right = side === chosen;
+    drawSitter(right ? 'fooled' : 'smug', arrow(chosen));
+    const left = sitter().rounds - turns.length;
+    tell(right ? `You caught ${sitter().name}.` : `${sitter().name} got away.`, left > 0 ? `${left} to go.` : '');
+    setTimeout(() => { if (left > 0)
+        nextTurn();
+    else
+        standUp(); }, left > 0 ? SHOW_CARD_MS : SHOW_CARD_MS * 2);
+}
+function standUp() {
+    caughtBy[sitter().id] = turns.filter((t) => t.chose === t.guess).length;
+    glow(null);
+    seat += 1;
+    if (seat < SITTERS.length)
+        sitDown();
+    else
+        lineUp();
+}
+function lineUp() {
+    playing(false);
+    picture.innerHTML = `<div class="lineup">${SITTERS.map((s) => `<button data-id="${s.id}">${portrait(s.id, 'thinking')}<b>${s.name}</b><span>${s.habit}</span><small>you got ${caughtBy[s.id]} of ${s.rounds}</small></button>`).join('')}</div>`;
+    tell('<b>Which one is the most free?</b>', 'Pick one.');
+    offer();
+    picture.querySelectorAll('[data-id]').forEach((b) => { b.onclick = () => coatOff(b.dataset.id); });
+}
+function coatOff(pick) {
+    const name = SITTERS.filter((s) => s.id === pick)[0].name;
+    picture.innerHTML = `<svg class="art" viewBox="0 0 560 304" role="img" aria-label="Flip without its hat and coat. It is a large gold coin.">${bareCoin()}</svg>`;
+    tell(pick === 'flip' ? 'You picked Flip. Flip takes off its coat.' : `You picked ${name}. Behind you, Flip takes off its coat.`, '<b>Flip is a coin.</b> There was nothing to read, because it never chose.');
+    offer({ label: 'Oh', go: () => {
+            tell('So being hard to guess isn’t the same as being free.', 'And being easy to guess might not mean you aren’t.');
+            offer({ label: 'Go back to Maybe', go: lastCard });
+        } });
+}
+
+"use strict";
+// "Is it cheating?" Five rounds with the card face up. Same guesser, same habits, nothing hidden.
+const OPEN_ROUNDS = 5;
+let open5 = [];
+function peek() {
+    open5 = [];
+    onPress = pressOpen;
+    playing(true);
+    offer();
+    tell('Now the card is face up. It’s still guessing from your habits.', 'Press whatever you like.');
+    openCard();
+}
+function openCard() {
+    written = guesser.guess(rounds.concat(open5));
+    draw('thinking', arrow(written));
+    taking = true;
+}
+function pressOpen(side) {
+    if (!taking)
+        return;
+    taking = false;
+    const past = rounds.concat(open5);
+    guesser.learn(past, side);
+    open5.push({ press: side, guess: written, sparkled: false });
+    draw(side === written ? 'smug' : 'fooled', arrow(written));
+    tell(side === written ? 'Got you.' : 'Fooled it.', open5.length < OPEN_ROUNDS ? `${OPEN_ROUNDS - open5.length} to go.` : '');
+    setTimeout(() => { if (open5.length < OPEN_ROUNDS)
+        openCard();
+    else
+        peekDone(); }, SHOW_CARD_MS);
+}
+function peekDone() {
+    const fooled = open5.filter((r) => !caught(r)).length;
+    playing(false);
+    draw('fond', null);
+    tell(`You fooled it ${fooled} times out of ${OPEN_ROUNDS}.`, fooled === OPEN_ROUNDS ? 'It can only read you while you don’t know what it wrote.' : 'You could have beaten it every time, once you could see the card.');
+    offer({ label: 'Maybe has something to tell you', go: confess });
+}
+
+"use strict";
+// For anyone who wants it, after the last card. Nothing here is needed to play.
+const ABOUT = [
+    ['How Maybe did it', 'It kept count of what you do after a win, after a loss, and after pressing the same side twice. Then it bet you’d do it again. Trying to be random is hard, and most people leave a pattern. Claude Shannon built a machine that played this game in the 1950s.'],
+    ['The sparkle', 'Rewarding one choice again and again can make someone choose it more. That’s called conditioning. In the 1920s John Watson claimed he could train any healthy baby for any job this way. It was a boast, and people still argue with it.'],
+    ['The coin', 'If being hard to guess made you free, a coin would be the freest thing here. So being free must be about something else. One answer is that you’re free when you act for your own reasons, even if someone who knows you could guess them.'],
+    ['Where to be careful', 'This is an old argument and nobody has settled it. A game with two buttons can’t either.'],
+];
+function about() {
+    picture.innerHTML = `<div class="about">${ABOUT.map(([title, text]) => `<h2>${title}</h2><p>${text}</p>`).join('')}</div>`;
+    tell();
+    offer({ label: 'Play again', go: start, quiet: true });
+}
+
+"use strict";
+// Twenty presses, what it noticed, forty more, then what it was up to.
+function el(id) { return document.getElementById(id); }
+const picture = el('picture');
+const pads = { L: el('padL'), R: el('padR') };
+const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+const SHOW_CARD_MS = 620;
+const CARD_WRITTEN = 'Maybe has already written down its guess.';
+let guesser;
+let rounds = [];
+let written = 'L'; // decided before you press, never after
+let shiny = 'L';
+let taking = false;
+let onPress = press;
+function tell(...lines) {
+    el('say').innerHTML = lines.map((l) => `<p>${l}</p>`).join('');
+}
+function offer(...buttons) {
+    el('choices').innerHTML = '';
+    buttons.forEach((b) => {
+        const button = document.createElement('button');
+        button.className = b.quiet ? 'choice quiet' : 'choice';
+        button.textContent = b.label;
+        button.onclick = b.go;
+        el('choices').appendChild(button);
+    });
+}
+function tally() {
+    const theirs = rounds.filter(caught).length;
+    return [rounds.length - theirs, theirs];
+}
+function draw(mood, card, coins = true) {
+    const [yours, theirs] = tally();
+    picture.innerHTML = scene({ look: { fur: FUR, body: body() }, name: 'Maybe', mood, card, yours, theirs, noCoins: !coins });
+}
+function playing(on) { el('pads').hidden = !on; }
+function start() {
+    guesser = new Guesser();
+    rounds = [];
+    shiny = Math.random() < 0.5 ? 'L' : 'R';
+    onPress = press;
+    playing(true);
+    offer();
+    tell('This is Maybe. It has already guessed what you’ll press.', 'Fool it and you get the coin.');
+    nextCard();
+}
+function nextCard() {
+    written = guesser.guess(rounds);
+    draw('thinking', null);
+    taking = true;
+}
+function press(side) {
+    if (!taking)
+        return;
+    taking = false;
+    const round = { press: side, guess: written, sparkled: rounds.length >= FIRST_ROUNDS && side === shiny };
+    guesser.learn(rounds, side);
+    rounds.push(round);
+    pads[side].classList.remove('pressed');
+    void pads[side].offsetWidth; // restart the animation
+    pads[side].classList.add('pressed');
+    if (round.sparkled)
+        sparkle(pads[side]);
+    draw(caught(round) ? 'smug' : 'fooled', arrow(written));
+    const inPart = rounds.length <= FIRST_ROUNDS ? FIRST_ROUNDS - rounds.length : FIRST_ROUNDS + SECOND_ROUNDS - rounds.length;
+    tell(caught(round) ? 'Got you.' : 'Fooled it. Your coin.', inPart > 0 ? `${inPart} to go. ${CARD_WRITTEN}` : 'That’s all of them.');
+    setTimeout(() => {
+        if (rounds.length === FIRST_ROUNDS)
+            halfway();
+        else if (rounds.length === FIRST_ROUNDS + SECOND_ROUNDS)
+            score();
+        else
+            nextCard();
+    }, inPart > 0 ? SHOW_CARD_MS : SHOW_CARD_MS * 2);
+}
+function sparkle(pad) {
+    const burst = document.createElement('i');
+    burst.className = 'burst';
+    burst.innerHTML = Array.from({ length: 10 }, (_, i) => `<b style="--a:${i * 36}deg;--c:${[GOLD, '#ffffff', '#f58a9b'][i % 3]}"></b>`).join('');
+    pad.appendChild(burst);
+    setTimeout(() => burst.remove(), 700);
+}
+function halfway() {
+    const habit = findHabit(rounds);
+    playing(false);
+    draw('smug', null);
+    picture.insertAdjacentHTML('beforeend', strip(rounds));
+    tell(`Maybe caught you ${rounds.filter(caught).length} times out of ${FIRST_ROUNDS}. It’s been taking notes.`, `<b>${habit.text}</b> ${habit.strength >= HABIT_BAR ? 'A coin would be nearer half.' : 'That could just be luck.'}`);
+    offer({ label: 'Try to beat it now', go: () => {
+            playing(true);
+            offer();
+            tell(`${SECOND_ROUNDS} more. Be as random as you can.`);
+            nextCard();
+        } });
+}
+function score() {
+    const second = rounds.slice(FIRST_ROUNDS);
+    const n = second.filter(caught).length;
+    playing(false);
+    draw(n >= SECOND_ROUNDS / 2 ? 'smug' : 'fooled', null);
+    picture.insertAdjacentHTML('beforeend', strip(second));
+    tell(`This time Maybe caught you ${n} times out of ${SECOND_ROUNDS}. A coin would get about ${SECOND_ROUNDS / 2}.`, guessVerdict(n));
+    offer({ label: 'Maybe has something to tell you', go: confess }, { label: 'Is it cheating?', go: peek });
+}
+function confess() {
+    const first = rounds.slice(0, FIRST_ROUNDS);
+    const second = rounds.slice(FIRST_ROUNDS);
+    const d = drift(first, second, shiny);
+    const bar = (label, n, of) => `<div class="row"><span>${label}</span><span class="track"><i style="width:${(n / of) * 100}%;background:${shiny === 'L' ? LEFT_COLOR : RIGHT_COLOR}"></i></span><span>${n} of ${of}</span></div>`;
+    draw('fond', null);
+    picture.insertAdjacentHTML('beforeend', `<div class="bars"><p>How often you pressed ${sideName(shiny)}</p>${bar('Before', d.before, FIRST_ROUNDS)}${bar('After', d.after, SECOND_ROUNDS)}</div>`);
+    tell(`In the second half, only the <b>${sideName(shiny)}</b> button sparkled. It wasn’t only guessing you. It was trying to train you.`, d.text);
+    offer({ label: 'Swap seats. Let me guess', go: swapSeats });
+}
+function lastCard() {
+    draw('thinking', null, false);
+    tell('You chose every press. Nobody made you.', 'Maybe has written one last card. It says what you’ll do next.');
+    const reveal = (again) => {
+        draw(again ? 'smug' : 'fooled', '<text x="0" y="10" text-anchor="middle" class="cardText small">again</text>', false);
+        if (again) {
+            tell('Maybe wrote “again”.');
+            offer({ label: 'Fine. Again', go: start }, { label: 'What was that about?', go: about });
+            return;
+        }
+        tell('Maybe wrote “again”. So that one was all you.', 'Maybe.');
+        offer({ label: 'What was that about?', go: about }, { label: 'Play again', go: start, quiet: true });
+    };
+    offer({ label: 'Play again', go: () => reveal(true) }, { label: 'Stop here', go: () => reveal(false) });
+}
+pads.L.onclick = () => onPress('L');
+pads.R.onclick = () => onPress('R');
+document.addEventListener('keydown', (e) => {
+    if (e.repeat || el('pads').hidden)
+        return;
+    if (e.key === 'ArrowLeft')
+        onPress('L');
+    if (e.key === 'ArrowRight')
+        onPress('R');
+});
+// Line boil: swap between three wobbles, the way hand-drawn frames never quite match.
+let frame = 0;
+setInterval(() => {
+    if (still.matches || document.hidden)
+        return;
+    frame = (frame + 1) % 3;
+    document.documentElement.style.setProperty('--wobble', `url(#wobble${frame})`);
+}, 260);
+if (document.body.dataset.start === 'swap')
+    swapSeats();
+else
+    start();
+</script>
+</body>
+</html>
