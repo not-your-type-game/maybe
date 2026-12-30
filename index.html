@@ -17,7 +17,8 @@ main { min-height: 100vh; min-height: 100dvh; max-width: 700px; margin: 0 auto; 
 .art { display: block; width: 100%; height: auto; max-height: 46vh; overflow: visible; filter: var(--wobble); }
 .strip { display: block; width: 100%; max-width: 560px; height: auto; margin: 14px auto 0; overflow: visible; filter: var(--wobble); }
 .cardText { font: 700 44px Mali, "Comic Sans MS", sans-serif; fill: var(--ink); }
-.cardText.small { font-size: 25px; }
+.cardText.small { font-size: 20px; }
+.tin { font: 700 19px Mali, "Comic Sans MS", sans-serif; fill: var(--ink); }
 
 #pads { display: flex; gap: 16px; margin-top: 14px; }
 #pads[hidden] { display: none; }
@@ -31,7 +32,7 @@ main { min-height: 100vh; min-height: 100dvh; max-width: 700px; margin: 0 auto; 
 
 #say { min-height: 4.6em; margin-top: 14px; }
 #say p { margin: 0 0 4px; }
-#choices { display: flex; flex-wrap: wrap; gap: 12px; }
+#choices { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 12px; }
 #choices:empty { display: none; }
 .choice {
   font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; background: var(--gold); padding: 11px 20px 12px; border: 3px solid var(--ink);
@@ -41,25 +42,22 @@ main { min-height: 100vh; min-height: 100dvh; max-width: 700px; margin: 0 auto; 
 .choice:active { transform: translate(3px, 4px); box-shadow: none; }
 :focus-visible { outline: 3px dashed var(--ink); outline-offset: 5px; }
 
-/* A soft twinkle that's there before you guess. */
-.pad.glow::before, .pad.glow::after { content: ""; position: absolute; width: 20px; height: 20px; background: var(--gold); border: 2.5px solid var(--ink); border-radius: 50% 0 50% 0; }
-.pad.glow::before { left: 14%; top: 18%; } .pad.glow::after { right: 14%; bottom: 20%; transform: rotate(45deg); }
-
-.lineup { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.lineup { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .lineup button { display: flex; flex-direction: column; align-items: center; font: inherit; font-size: 17px; line-height: 1.3; color: var(--ink); cursor: pointer; background: var(--paper); padding: 12px 8px 12px; border: 3px solid var(--ink); border-radius: 22px 16px 24px 14px / 16px 24px 14px 22px; box-shadow: 3px 4px 0 var(--ink); }
 .lineup button:active { transform: translate(3px, 4px); box-shadow: none; }
+.lineup button:disabled { cursor: default; }
+.lineup .match { background: #ffe9a8; }
 .lineup b { font-size: 21px; }
 .lineup small { font-size: 15px; margin-top: auto; padding-top: 6px; }
 .portrait { width: 100%; max-height: 24vh; overflow: visible; filter: var(--wobble); }
 
 .bars { max-width: 520px; margin: 12px auto 0; font-size: 18px; }
 .bars p { margin: 0 0 6px; font-weight: 700; }
-.row { display: grid; grid-template-columns: 64px 1fr 76px; gap: 12px; align-items: center; margin-bottom: 6px; }
+.row span:first-child { min-width: 112px; }
+.row { display: grid; grid-template-columns: max-content 1fr 84px; gap: 12px; align-items: center; margin-bottom: 6px; }
 .track { height: 24px; background: var(--paper); border: 3px solid var(--ink); border-radius: 9px 12px 8px 13px; overflow: hidden; }
 .track i { display: block; height: 100%; }
 
-.burst { position: absolute; left: 50%; top: 50%; pointer-events: none; transform: scaleY(.5); }
-.burst b { position: absolute; width: 14px; height: 14px; margin: -7px; background: var(--c); border: 2px solid var(--ink); border-radius: 50% 0 50% 0; transform: rotate(var(--a)) translateX(74px); }
 .about { background: var(--paper); border: 3px solid var(--ink); border-radius: 18px 26px 16px 28px / 26px 16px 28px 18px; padding: 16px 22px; }
 .about h2 { font-size: 20px; margin: 0 0 2px; }
 .about p, .notes.about p { font-size: 17px; font-weight: 500; line-height: 1.4; margin: 0 0 12px; }
@@ -67,17 +65,16 @@ main { min-height: 100vh; min-height: 100dvh; max-width: 700px; margin: 0 auto; 
 #say:empty { min-height: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .burst b { animation: burst .65s ease-out forwards; }
   .card.flipped { animation: flip .16s ease-out; }
 }
-@keyframes burst { from { transform: rotate(var(--a)) translateX(20px) scale(.4); } 70% { opacity: 1; } to { transform: rotate(var(--a)) translateX(118px) scale(1.1); opacity: 0; } }
 @keyframes flip { from { transform: scaleX(.05); } to { transform: none; } }
 
 @media (max-width: 600px) {
   body { font-size: 18px; }
   main { padding: 10px 14px 16px; }
-  .lineup { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .lineup button { font-size: 16px; padding: 8px 6px; }
+  .lineup { gap: 8px; }
+  .lineup small { font-size: 12.5px; white-space: nowrap; }
+  .lineup button { font-size: 15px; padding: 8px 5px; }
   .portrait { max-height: 15vh; }
   .choice { flex: 1 1 100%; padding: 10px 14px 11px; }
 }
@@ -211,16 +208,6 @@ function guessVerdict(caughtCount) {
         return 'That’s no better than a coin. You got away.';
     return 'That’s worse than a coin. You were reading Maybe.';
 }
-function drift(first, second, side) {
-    const count = (h) => h.filter((r) => r.press === side).length;
-    const before = count(first);
-    const after = count(second);
-    const moved = after / second.length - before / first.length;
-    const text = moved >= 0.2 ? 'You moved towards the sparkle. That might be Maybe’s doing. It might be you, or luck.'
-        : moved <= -0.2 ? 'You moved away from the sparkle. You might have been onto it.'
-            : 'That’s no more than luck would do. The sparkle didn’t get you this time.';
-    return { before, after, text };
-}
 
 "use strict";
 // Pencil and crayon. Every shape is a crayon fill that misses the pencil line a little.
@@ -320,22 +307,16 @@ function coin(random) { return random() < 0.5 ? 'L' : 'R'; }
 function lastTurn(past) { return past[past.length - 1]; }
 const SITTERS = [
     {
-        id: 'ping', name: 'Ping', rounds: 8,
-        intro: 'This is Ping. It has already picked a side. Guess which.',
+        id: 'ping', name: 'Ping', rounds: 6,
+        intro: 'Your turn to read. This is Ping. It has already picked a side.',
         habit: 'always switches',
-        choose: (past, _shine, random) => { const t = lastTurn(past); return t ? other(t.chose) : coin(random); },
+        choose: (past, random) => { const t = lastTurn(past); return t ? other(t.chose) : coin(random); },
     },
     {
-        id: 'glim', name: 'Glim', rounds: 8,
-        intro: 'This is Glim. Same again.',
-        habit: 'goes where it’s shiny',
-        choose: (_past, shine) => shine,
-    },
-    {
-        id: 'sulk', name: 'Sulk', rounds: 12,
-        intro: 'This is Sulk. Sulk doesn’t like being caught.',
-        habit: 'switches when it’s caught, stays when it isn’t',
-        choose: (past, _shine, random) => {
+        id: 'sulk', name: 'Sulk', rounds: 10,
+        intro: 'This is Sulk. Watch what it does after you catch it.',
+        habit: 'switches after a loss, stays after a win',
+        choose: (past, random) => {
             const t = lastTurn(past);
             if (t === undefined)
                 return coin(random);
@@ -343,20 +324,19 @@ const SITTERS = [
         },
     },
     {
-        id: 'flip', name: 'Flip', rounds: 12,
+        id: 'flip', name: 'Flip', rounds: 8,
         intro: 'This is Flip. Good luck.',
         habit: 'no idea',
-        choose: (_past, _shine, random) => coin(random),
+        choose: (_past, random) => coin(random),
     },
 ];
 
 "use strict";
-// What the four look like. Eyes and hands are shared with Maybe, so the faces line up.
+// What the three look like. Eyes and hands are shared with Maybe, so the faces line up.
 function blush() {
     return '<ellipse cx="226" cy="138" rx="10" ry="6.500" fill="#f58a9b" opacity=".75"/><ellipse cx="334" cy="138" rx="10" ry="6.500" fill="#f58a9b" opacity=".75"/>';
 }
 const PING = '#f29a55';
-const GLIM = '#f3a6c4';
 const SULK = '#7fa3d9';
 const COAT = '#8a7a6a';
 const LOOKS = {
@@ -364,12 +344,6 @@ const LOOKS = {
         fur: PING,
         body: line('M280 60C270 44 292 36 280 20', 4) + shape(oval(280, 16, 9, 9), LEFT_COLOR, 2.8) +
             shape('M206 262C196 200 190 120 214 86C236 54 324 54 346 86C370 120 364 200 354 262Z', PING) + blush() + line('M214 196q66 18 132 0M212 222q68 18 136 0', 4, '#c8713a'),
-    },
-    glim: {
-        fur: GLIM,
-        body: shape('M222 92C196 84 186 54 200 38C222 42 238 60 244 78Z', GLIM) + shape('M338 92C364 84 374 54 360 38C338 42 322 60 316 78Z', GLIM) +
-            shape('M184 262C176 204 194 156 208 138C196 96 234 64 280 64C326 64 364 96 352 138C366 156 384 204 376 262Z', GLIM) + blush() +
-            shape('M280 66L287 80L302 82L291 92L294 107L280 99L266 107L269 92L258 82L273 80Z', GOLD, 2.2),
     },
     sulk: {
         fur: SULK,
@@ -395,13 +369,12 @@ function portrait(id, mood) {
 }
 
 "use strict";
-// Plays the second half: four sitters, one question, one coat.
+// Your turn to read: three sitters, one question, one coat.
 let seat = 0;
 let turns = [];
 let chosen = 'L'; // decided before you guess, never after
-let shine = 'L';
 let waiting = false;
-const caughtBy = { ping: 0, glim: 0, sulk: 0, flip: 0 };
+const caughtBy = { ping: 0, sulk: 0, flip: 0 };
 function sitter() { return SITTERS[seat]; }
 function drawSitter(mood, card) {
     const right = turns.filter((t) => t.chose === t.guess).length;
@@ -420,20 +393,15 @@ function sitDown() {
     nextTurn();
 }
 function nextTurn() {
-    shine = coin(Math.random);
-    chosen = sitter().choose(turns, shine, Math.random);
-    glow(sitter().id === 'glim' ? shine : null);
+    chosen = sitter().choose(turns, Math.random);
     drawSitter('thinking', null);
     waiting = true;
-}
-function glow(side) {
-    ['L', 'R'].forEach((s) => pads[s].classList.toggle('glow', s === side));
 }
 function guessFor(side) {
     if (!waiting)
         return;
     waiting = false;
-    turns.push({ chose: chosen, guess: side, shine });
+    turns.push({ chose: chosen, guess: side });
     const right = side === chosen;
     drawSitter(right ? 'fooled' : 'smug', arrow(chosen));
     const left = sitter().rounds - turns.length;
@@ -445,7 +413,6 @@ function guessFor(side) {
 }
 function standUp() {
     caughtBy[sitter().id] = turns.filter((t) => t.chose === t.guess).length;
-    glow(null);
     seat += 1;
     if (seat < SITTERS.length)
         sitDown();
@@ -455,18 +422,25 @@ function standUp() {
 function lineUp() {
     playing(false);
     picture.innerHTML = `<div class="lineup">${SITTERS.map((s) => `<button data-id="${s.id}">${portrait(s.id, 'thinking')}<b>${s.name}</b><span>${s.habit}</span><small>you got ${caughtBy[s.id]} of ${s.rounds}</small></button>`).join('')}</div>`;
-    tell('<b>Which one is the most free?</b>', 'Pick one.');
+    tell('Think back to your own presses.', '<b>Which one plays most like you?</b>');
     offer();
-    picture.querySelectorAll('[data-id]').forEach((b) => { b.onclick = () => coatOff(b.dataset.id); });
+    picture.querySelectorAll('[data-id]').forEach((b) => { b.onclick = () => compare(b.dataset.id); });
 }
-function coatOff(pick) {
+function compare(pick) {
+    const r = readPresses(rounds);
+    const kind = likeness(r);
     const name = SITTERS.filter((s) => s.id === pick)[0].name;
+    picture.querySelectorAll('[data-id]').forEach((b) => {
+        b.disabled = true;
+        b.classList.toggle('match', b.dataset.id === (kind === 'reverse' ? 'sulk' : kind));
+    });
+    tell(`You said ${name}.${pick === kind ? ' Yes.' : ''}`, likenessText(kind, r));
+    offer({ label: 'What’s Flip’s trick?', go: coatOff });
+}
+function coatOff() {
     picture.innerHTML = `<svg class="art" viewBox="0 0 560 304" role="img" aria-label="Flip without its hat and coat. It is a large gold coin.">${bareCoin()}</svg>`;
-    tell(pick === 'flip' ? 'You picked Flip. Flip takes off its coat.' : `You picked ${name}. Behind you, Flip takes off its coat.`, '<b>Flip is a coin.</b> There was nothing to read, because it never chose.');
-    offer({ label: 'Oh', go: () => {
-            tell('So being hard to guess isn’t the same as being free.', 'And being easy to guess might not mean you aren’t.');
-            offer({ label: 'Go back to Maybe', go: lastCard });
-        } });
+    tell('Flip takes off its coat. <b>Flip is a coin.</b>', 'It starts fresh every time, because it can’t remember the last one. You can.');
+    offer({ label: 'Go back to Maybe', go: lastCard });
 }
 
 "use strict";
@@ -492,7 +466,7 @@ function pressOpen(side) {
     taking = false;
     const past = rounds.concat(open5);
     guesser.learn(past, side);
-    open5.push({ press: side, guess: written, sparkled: false });
+    open5.push({ press: side, guess: written });
     draw(side === written ? 'smug' : 'fooled', arrow(written));
     tell(side === written ? 'Got you.' : 'Fooled it.', open5.length < OPEN_ROUNDS ? `${OPEN_ROUNDS - open5.length} to go.` : '');
     setTimeout(() => { if (open5.length < OPEN_ROUNDS)
@@ -505,25 +479,147 @@ function peekDone() {
     playing(false);
     draw('fond', null);
     tell(`You fooled it ${fooled} times out of ${OPEN_ROUNDS}.`, fooled === OPEN_ROUNDS ? 'It can only read you while you don’t know what it wrote.' : 'You could have beaten it every time, once you could see the card.');
-    offer({ label: 'Maybe has something to tell you', go: confess });
+    offer({ label: 'So how does it do that?', go: showReading });
+}
+
+"use strict";
+// What Maybe was reading, shown with your own presses.
+function readPresses(h) {
+    const rate = (keep) => {
+        const nexts = h.slice(1).filter((_, i) => keep(h[i]));
+        const switched = h.slice(1).filter((r, i) => keep(h[i]) && r.press !== h[i].press).length;
+        return { switched, of: nexts.length };
+    };
+    return { caught: rate(caught), fooled: rate((r) => !caught(r)), all: rate(() => true) };
+}
+// Which sitter you play like. Only says so when it's more than luck would do.
+function likeness(r) {
+    const afterLoss = r.caught.of < 5 ? 0.5 : r.caught.switched / r.caught.of;
+    const afterWin = r.fooled.of < 5 ? 0.5 : r.fooled.switched / r.fooled.of;
+    const pool = r.all.switched / r.all.of;
+    const z = (afterLoss - afterWin) / Math.sqrt(pool * (1 - pool) * (1 / r.caught.of + 1 / r.fooled.of));
+    if (z >= HABIT_BAR && afterLoss > 0.5 && afterWin < 0.5)
+        return 'sulk';
+    if (z <= -HABIT_BAR && afterLoss < 0.5 && afterWin > 0.5)
+        return 'reverse';
+    if (lopsided(r.all.switched, r.all.of) >= HABIT_BAR)
+        return pool > 0.5 ? 'ping' : 'stay';
+    return 'flip';
+}
+function likenessText(kind, r) {
+    const split = `You switched ${r.caught.switched} times out of ${r.caught.of} after a loss, and ${r.fooled.switched} out of ${r.fooled.of} after a win.`;
+    if (kind === 'ping')
+        return `Your presses look most like <b>Ping’s</b>. You switched ${r.all.switched} times out of ${r.all.of}.`;
+    if (kind === 'sulk')
+        return `Your presses look most like <b>Sulk’s</b>. ${split}`;
+    if (kind === 'stay')
+        return `Your presses don’t look like any of them. You mostly stayed put: ${r.all.of - r.all.switched} times out of ${r.all.of}.`;
+    if (kind === 'reverse')
+        return `Your presses look like <b>Sulk’s</b>, backwards. ${split}`;
+    return 'Your presses look most like <b>Flip’s</b>. No habit stood out from luck.';
+}
+function showReading() {
+    const r = readPresses(rounds);
+    const bar = (label, x) => `<div class="row"><span>${label}</span><span class="track"><i style="width:${x.of === 0 ? 0 : (x.switched / x.of) * 100}%;background:${GOLD}"></i></span><span>${x.switched} of ${x.of}</span></div>`;
+    const far = [r.caught, r.fooled].filter((x) => lopsided(x.switched, x.of) >= HABIT_BAR).length;
+    draw('fond', null, false);
+    picture.insertAdjacentHTML('beforeend', `<div class="bars"><p>How often you switched sides</p>${bar('After a loss', r.caught)}${bar('After a win', r.fooled)}</div>`);
+    tell('Maybe can’t see your thoughts. It remembers two things about your last few rounds: <b>did you win, and did you switch?</b>', far === 2 ? 'Both of these are far from half. That’s what it bets on.' : far === 1 ? 'One of these is far from half. That’s what it bets on.' : 'Yours are both close to half, so it didn’t have much to go on.');
+    offer({ label: 'Does that work on people?', go: story });
+}
+
+"use strict";
+// The true story: the machine Maybe is descended from.
+const TIN = '#9fc2b4';
+function oldMachine(lit) {
+    const bulb = (x, side) => (lit === side ? line(`M${x - 34} 34l-12 -7M${x + 34} 34l12 -7M${x} 6l0 -13M${x - 24} 13l-9 -10M${x + 24} 13l9 -10`, 3) : '') +
+        shape(oval(x, 36, 22, 22), lit === side ? (side === 'L' ? LEFT_COLOR : RIGHT_COLOR) : '#f4efe2') + shape(`M${x - 11} 57L${x + 11} 57L${x + 11} 72L${x - 11} 72Z`, '#c9c2d3', 2.6);
+    const lights = Array.from({ length: 10 }, (_, i) => shape(oval(202 + i * 17.3, 184, 5.5, 5.5), i < 6 ? LEFT_COLOR : '#f4efe2', 2)).join('');
+    return `<svg class="art" viewBox="0 0 560 304" role="img" aria-label="An old tin machine with a light for left and a light for right.">` +
+        bulb(214, 'L') + bulb(346, 'R') + shape('M170 72C240 68 320 70 391 73L394 258L167 259Z', TIN) + line('M182 84l0 .1M378 84l0 .1M180 246l0 .1M381 246l0 .1', 7) +
+        eyes('thinking', TIN) + mouth('thinking') + lights + shape(oval(280, 222, 21, 17), GOLD) +
+        `<text x="206" y="231" text-anchor="middle" class="tin">left</text><text x="354" y="231" text-anchor="middle" class="tin">right</text>` +
+        line('M394 200C440 196 420 250 470 250', 5) + shape('M10 256C190 250 370 260 550 254L552 296C370 302 190 294 9 300Z', '#e0a875') + '</svg>';
+}
+function story() {
+    picture.innerHTML = oldMachine('L');
+    tell('<b>True story.</b> In the 1950s an engineer called David Hagelbarger built a machine that played this game.', 'You said “left” or “right” out loud, and it lit up its guess.');
+    offer({ label: 'Did it work?', go: storyCount });
+}
+function storyCount() {
+    picture.innerHTML = oldMachine('R');
+    tell('He pleaded with people at work to play it. After 9,795 rounds, it had won 5,218. A coin would win about 4,898.', 'It wasn’t reading minds. It remembered if you’d won, and if you’d switched.');
+    offer({ label: 'Why is that enough?', go: storyWhy });
+}
+function storyWhy() {
+    picture.innerHTML = oldMachine(null);
+    tell('Because people don’t start fresh every time.', '<b>What just happened to you leaks into what you do next.</b>');
+    offer({ label: 'Let me read someone', go: swapSeats });
+}
+
+"use strict";
+// One last round against Maybe, with your own habit face up.
+function lastCard() {
+    const r = readPresses(rounds);
+    const lost = rounds.length > 0 && caught(rounds[rounds.length - 1]);
+    const mine = lost ? r.caught : r.fooled;
+    const bet = mine.switched * 2 >= mine.of ? 'switch' : 'stay';
+    const times = bet === 'switch' ? mine.switched : mine.of - mine.switched;
+    const habit = lopsided(mine.switched, mine.of) >= HABIT_BAR;
+    drawMove('thinking', bet);
+    tell(`One last round. Last time, ${lost ? 'Maybe caught you' : 'you fooled Maybe'}. After that, you ${bet === 'switch' ? 'switched' : 'stayed'} ${times} times out of ${mine.of}.`, habit ? `So its card says “${bet}”. This time you can see it.` : `That could be luck, so its card is only a hunch: “${bet}”. This time you can see it.`);
+    offer({ label: 'Switch', go: () => lastReveal('switch', bet, habit), quiet: true }, { label: 'Stay', go: () => lastReveal('stay', bet, habit), quiet: true });
+}
+function drawMove(mood, word) {
+    draw(mood, `<text x="0" y="9" text-anchor="middle" class="cardText small">${word}</text>`, false);
+}
+function lastReveal(move, bet, habit) {
+    drawMove(move === bet ? 'fond' : 'fooled', bet);
+    const right = habit ? 'Maybe was right. This time you saw it coming too.' : 'Maybe was right, but it was only a hunch.';
+    const wrong = habit ? 'Fooled it. You saw the habit coming and did something else.' : 'Fooled it. You didn’t give it much to read.';
+    tell(move === bet ? right : wrong, '<b>The last thing that happened can pull at you. Once you notice the pull, you get to pick.</b>');
+    offer({ label: 'Does it happen outside a game?', go: realOne });
+}
+
+"use strict";
+// The same question, about a real choice. Nothing you pick here is kept.
+const THINK = {
+    bad: ['Something had gone badly.', 'Would you have picked the same thing after a good day?'],
+    good: ['Something had gone well.', 'Would you have picked the same thing after a bad day?'],
+    unsure: ['Most of us don’t check. Maybe always does.', 'Next time you decide something, what will have just happened?'],
+};
+function realOne() {
+    draw('thinking', null, false);
+    tell('Now one for real. Think of something you decided this week. Something you quit, bought, sent or said yes to.', '<b>What had happened just before?</b>');
+    const pick = (label, b) => ({ label, go: () => think(b), quiet: true });
+    offer(pick('Something good', 'good'), pick('Something bad', 'bad'), pick('I don’t remember', 'unsure'));
+}
+function think(b) {
+    const [said, question] = THINK[b];
+    draw('fond', null, false);
+    tell(said, `<b>${question}</b>`, 'You don’t have to answer. That one’s to take with you.');
+    offer({ label: 'What was that about?', go: about }, { label: 'Play again', go: start, quiet: true });
 }
 
 "use strict";
 // For anyone who wants it, after the last card. Nothing here is needed to play.
 const ABOUT = [
-    ['How Maybe did it', 'It kept count of what you do after a win, after a loss, and after pressing the same side twice. Then it bet you’d do it again. Trying to be random is hard, and most people leave a pattern. Claude Shannon built a machine that played this game in the 1950s.'],
-    ['The sparkle', 'Rewarding one choice again and again can make someone choose it more. That’s called conditioning. In the 1920s John Watson claimed he could train any healthy baby for any job this way. It was a boast, and people still argue with it.'],
-    ['The coin', 'If being hard to guess made you free, a coin would be the freest thing here. So being free must be about something else. One answer is that you’re free when you act for your own reasons, even if someone who knows you could guess them.'],
-    ['Where to be careful', 'This is an old argument and nobody has settled it. A game with two buttons can’t either.'],
+    ['What there is to learn', 'You can feel like you’re choosing fresh and still be answering the last thing that happened. Noticing it gives you the choice back.'],
+    ['Something to think about', 'If someone wrote down what happened just before each of your big choices, what pattern would they find?'],
+    ['The real machines', 'David Hagelbarger built his at Bell Labs. Claude Shannon built a simpler one, and when the two played each other, Shannon’s won. Maybe works a lot like them. It also counts which side you like more.'],
+    ['It isn’t only this game', 'In a 2014 study, 360 students played rock paper scissors. After a win, they were more likely to repeat their move than to change to either of the others.'],
+    ['Where to be careful', 'The machine won about 53 rounds in 100, which is a small edge. Some people hardly show a habit. And these are games. Whether it happens in your bigger choices is yours to check.'],
+    ['Sources', 'Hagelbarger, 1956. Shannon, 1953. Wang, Xu and Zhou, 2014. Round count from William Poundstone, Rock Breaks Scissors.'],
 ];
 function about() {
     picture.innerHTML = `<div class="about">${ABOUT.map(([title, text]) => `<h2>${title}</h2><p>${text}</p>`).join('')}</div>`;
     tell();
     offer({ label: 'Play again', go: start, quiet: true });
+    window.scrollTo(0, 0);
 }
 
 "use strict";
-// Twenty presses, what it noticed, forty more, then what it was up to.
+// Twenty presses, what it noticed, forty more, then how it did it.
 function el(id) { return document.getElementById(id); }
 const picture = el('picture');
 const pads = { L: el('padL'), R: el('padR') };
@@ -533,7 +629,6 @@ const CARD_WRITTEN = 'Maybe has already written down its guess.';
 let guesser;
 let rounds = [];
 let written = 'L'; // decided before you press, never after
-let shiny = 'L';
 let taking = false;
 let onPress = press;
 function tell(...lines) {
@@ -561,7 +656,6 @@ function playing(on) { el('pads').hidden = !on; }
 function start() {
     guesser = new Guesser();
     rounds = [];
-    shiny = Math.random() < 0.5 ? 'L' : 'R';
     onPress = press;
     playing(true);
     offer();
@@ -577,14 +671,12 @@ function press(side) {
     if (!taking)
         return;
     taking = false;
-    const round = { press: side, guess: written, sparkled: rounds.length >= FIRST_ROUNDS && side === shiny };
+    const round = { press: side, guess: written };
     guesser.learn(rounds, side);
     rounds.push(round);
     pads[side].classList.remove('pressed');
     void pads[side].offsetWidth; // restart the animation
     pads[side].classList.add('pressed');
-    if (round.sparkled)
-        sparkle(pads[side]);
     draw(caught(round) ? 'smug' : 'fooled', arrow(written));
     const inPart = rounds.length <= FIRST_ROUNDS ? FIRST_ROUNDS - rounds.length : FIRST_ROUNDS + SECOND_ROUNDS - rounds.length;
     tell(caught(round) ? 'Got you.' : 'Fooled it. Your coin.', inPart > 0 ? `${inPart} to go. ${CARD_WRITTEN}` : 'That’s all of them.');
@@ -596,13 +688,6 @@ function press(side) {
         else
             nextCard();
     }, inPart > 0 ? SHOW_CARD_MS : SHOW_CARD_MS * 2);
-}
-function sparkle(pad) {
-    const burst = document.createElement('i');
-    burst.className = 'burst';
-    burst.innerHTML = Array.from({ length: 10 }, (_, i) => `<b style="--a:${i * 36}deg;--c:${[GOLD, '#ffffff', '#f58a9b'][i % 3]}"></b>`).join('');
-    pad.appendChild(burst);
-    setTimeout(() => burst.remove(), 700);
 }
 function halfway() {
     const habit = findHabit(rounds);
@@ -624,32 +709,7 @@ function score() {
     draw(n >= SECOND_ROUNDS / 2 ? 'smug' : 'fooled', null);
     picture.insertAdjacentHTML('beforeend', strip(second));
     tell(`This time Maybe caught you ${n} times out of ${SECOND_ROUNDS}. A coin would get about ${SECOND_ROUNDS / 2}.`, guessVerdict(n));
-    offer({ label: 'Maybe has something to tell you', go: confess }, { label: 'Is it cheating?', go: peek });
-}
-function confess() {
-    const first = rounds.slice(0, FIRST_ROUNDS);
-    const second = rounds.slice(FIRST_ROUNDS);
-    const d = drift(first, second, shiny);
-    const bar = (label, n, of) => `<div class="row"><span>${label}</span><span class="track"><i style="width:${(n / of) * 100}%;background:${shiny === 'L' ? LEFT_COLOR : RIGHT_COLOR}"></i></span><span>${n} of ${of}</span></div>`;
-    draw('fond', null);
-    picture.insertAdjacentHTML('beforeend', `<div class="bars"><p>How often you pressed ${sideName(shiny)}</p>${bar('Before', d.before, FIRST_ROUNDS)}${bar('After', d.after, SECOND_ROUNDS)}</div>`);
-    tell(`In the second half, only the <b>${sideName(shiny)}</b> button sparkled. It wasn’t only guessing you. It was trying to train you.`, d.text);
-    offer({ label: 'Swap seats. Let me guess', go: swapSeats });
-}
-function lastCard() {
-    draw('thinking', null, false);
-    tell('You chose every press. Nobody made you.', 'Maybe has written one last card. It says what you’ll do next.');
-    const reveal = (again) => {
-        draw(again ? 'smug' : 'fooled', '<text x="0" y="10" text-anchor="middle" class="cardText small">again</text>', false);
-        if (again) {
-            tell('Maybe wrote “again”.');
-            offer({ label: 'Fine. Again', go: start }, { label: 'What was that about?', go: about });
-            return;
-        }
-        tell('Maybe wrote “again”. So that one was all you.', 'Maybe.');
-        offer({ label: 'What was that about?', go: about }, { label: 'Play again', go: start, quiet: true });
-    };
-    offer({ label: 'Play again', go: () => reveal(true) }, { label: 'Stop here', go: () => reveal(false) });
+    offer({ label: 'How did it do that?', go: showReading }, { label: 'Is it cheating?', go: peek });
 }
 pads.L.onclick = () => onPress('L');
 pads.R.onclick = () => onPress('R');
@@ -669,10 +729,7 @@ setInterval(() => {
     frame = (frame + 1) % 3;
     document.documentElement.style.setProperty('--wobble', `url(#wobble${frame})`);
 }, 260);
-if (document.body.dataset.start === 'swap')
-    swapSeats();
-else
-    start();
+start();
 </script>
 </body>
 </html>
